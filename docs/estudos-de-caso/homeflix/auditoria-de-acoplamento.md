@@ -1,6 +1,6 @@
 # Auditoria de acoplamento do HomeFlix
 
-Esta nota aplica o [roteiro de balanceamento](../../acoplamento/balanceamento.md) ao HomeFlix, sobre o código de outubro de 2026.
+Esta nota aplica o [roteiro de balanceamento](../../acoplamento/balanceamento.md) ao HomeFlix, sobre o código de dezembro de 2026.
 
 ## A regra do projeto
 
@@ -46,9 +46,9 @@ A história explica: até agosto, essa porta morava dentro de `media`. O [ADR-03
 
 | Strength | Distance | Volatility | Diagnóstico |
 |---|---|---|---|
-| Model / Contract | Média | Baixa (Supporting, 8 commits) | 🟢 Equilibrado |
+| Model / Contract | Média | Baixa (Supporting, 10 commits) | 🟢 Equilibrado |
 
-Pelo modelo, esse acoplamento está equilibrado: os DTOs da porta foram desenhados para integração, o `metadata` muda pouco e o par só mudou junto duas vezes. O problema aqui é de **regra**, não de **equilíbrio** — a regra 1 do ADR-009 diz que os tipos da porta pertencem ao consumidor, e aqui pertencem ao provedor.
+Pelo modelo, esse acoplamento está equilibrado: os DTOs da porta foram desenhados para integração, o `metadata` muda pouco e o par só mudou junto quatro vezes em seis meses — uma delas a própria extração. O problema aqui é de **regra**, não de **equilíbrio** — a regra 1 do ADR-009 diz que os tipos da porta pertencem ao consumidor, e aqui pertencem ao provedor.
 
 **Movimento:** duas saídas legítimas. Terminar a migração, com o catálogo definindo sua própria porta e um adapter traduzindo. Ou declarar o `metadata` como *Open Host Service* — ele publica a interface e quem quiser consome — e registrar isso num ADR. A segunda é honesta se o `metadata` só tem um consumidor por ora. **Esforço:** médio.
 
@@ -65,12 +65,12 @@ As portas de configuração desses módulos são `Protocol`s que devolvem os VOs
 |---|---|---|---|
 | Model (declarado como contrato) | Média | ? | Depende da leitura do co-change |
 
-E aqui aparece o dado que mais chamou atenção: **`media` e `settings` são o par que mais muda junto** — 13 commits em seis meses.
+E aqui aparece o dado que mais chamou atenção: **`media` e `settings` são o par que mais muda junto** — 14 commits em seis meses.
 
-Lido sozinho, o número sugere que o "contrato estável" não é tão estável. Lendo os commits, a história é outra: quase todos são features novas que trouxeram **um ajuste novo** junto — espelhamento de artwork, OCR de legendas, detecção de abertura e créditos, transcodificação por GPU, deduplicação agendada. São mudanças **aditivas**: um bucket de configuração novo, não uma quebra dos que já existem.
+Lido sozinho, o número sugere que o "contrato estável" não é tão estável. Lendo os commits, a história é outra: dez dos 14 são features novas que trouxeram **um ajuste novo** junto — espelhamento de artwork, OCR de legendas, detecção de abertura e créditos, transcodificação por GPU, jurisdição de classificação indicativa. São mudanças **aditivas**: um bucket de configuração novo, não uma quebra dos que já existem. Os outros quatro são refactors transversais (tipagem estrita, contrato de autenticação) que tocaram vários módulos de uma vez e não dizem nada sobre o par.
 
 !!! tip "Co-change alto não é sinônimo de contrato instável"
-    O script de co-change aponta onde olhar; ele não diz o que você vai encontrar. Aqui, ler os 13 commits trocou a hipótese "contrato frágil" por "toda feature configurável nasce em dois módulos" — que é a consequência esperada de centralizar configuração de runtime num lugar só ([ADR-013](https://github.com/lucaschf/homeflix/blob/develop/docs/adr/ADR-013-runtime-settings-db-backed.md)).
+    O script de co-change aponta onde olhar; ele não diz o que você vai encontrar. Aqui, ler os 14 commits trocou a hipótese "contrato frágil" por "toda feature configurável nasce em dois módulos" — que é a consequência esperada de centralizar configuração de runtime num lugar só ([ADR-013](https://github.com/lucaschf/homeflix/blob/develop/docs/adr/ADR-013-runtime-settings-db-backed.md)).
 
 **Movimento:** aceitar, como o ADR já faz. Uma melhoria barata seria mover os VOs de configuração de `settings/domain` para um local explicitamente publicado — um `settings/public.py`, no mesmo espírito do ADR-024. Isso deixa claro no código, e não só no ADR, que eles são contrato; e libera o domínio de `settings` para evoluir sem medo de quebrar consumidores.
 
