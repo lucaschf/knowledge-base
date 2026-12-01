@@ -17,11 +17,11 @@ Ele serve de exemplo para o resto desta base porque é **código público e real
 | Nota | O que mostra |
 |---|---|
 | [Mapa de contextos](mapa-de-contextos.md) | Os 11 contextos, a classificação de cada subdomínio e quem depende de quem — com volatilidade medida no git. |
-| [Auditoria de acoplamento](auditoria-de-acoplamento.md) | O [roteiro de balanceamento](../../acoplamento/balanceamento.md) aplicado: 20 imports que contornam a regra de fronteira, classificados pelo modelo de Khononov. |
+| [Auditoria de acoplamento](auditoria-de-acoplamento.md) | O [roteiro de balanceamento](../../acoplamento/balanceamento.md) aplicado: 16 imports que contornam a regra de fronteira, classificados pelo modelo de Khononov, e a trava que impede o próximo. |
 | [Decisões que valem a leitura](decisoes.md) | Seis ADRs e o raciocínio por trás de cada um, incluindo uma recomendação de auditoria que foi recusada — e por quê. |
 
 !!! note "Um estudo honesto"
-    Este não é um caso de sucesso polido. Ele mostra o que está bem resolvido e o que ainda não está: uma regra de fronteira sem trava no CI, uma migração em andamento, trade-offs aceitos de propósito. É o estado real de um sistema mantido por uma pessoa, em dezembro de 2026.
+    Este não é um caso de sucesso polido. Ele mostra o que está bem resolvido e o que ainda não está: uma dívida de fronteira congelada no CI em vez de resolvida, uma migração em andamento, trade-offs aceitos de propósito. É o estado real de um sistema mantido por uma pessoa, em dezembro de 2026.
 
 ## Links
 
