@@ -33,10 +33,10 @@ O que se queria garantir era "nenhuma chamada sem trilha". Isso só pode ser gar
 
 A solução vem do mesmo princípio de um write-ahead log: registre a intenção antes do efeito.
 
-1. **Antes da chamada**, grave um marcador `pending` com um `call_id` novo e só os metadados: provider, quando, de quem.
+1. **Antes da chamada**, grave um marcador `pending` com um `call_id` novo e só os metadados: provider, quando, de quem. O marcador precisa estar **commitado** antes da chamada, em transação própria. Se ele participar da transação do use case, um rollback posterior apaga a prova de uma chamada que aconteceu.
 2. **Se essa gravação falhar**, aborte: o provider não é chamado, nada foi enviado e nada foi cobrado.
 3. **Depois da chamada**, grave o registro final com o mesmo `call_id`, com requisição, resposta, latência e status.
-4. **Se a gravação final falhar**, só registre um aviso no log. Daqui em diante, nada levanta exceção.
+4. **Se a gravação final falhar**, só registre um aviso no log. Daqui em diante, nada levanta exceção. Você perde os detalhes (requisição, resposta, latência), mas não o fato de que houve uma tentativa. Se os detalhes também forem obrigatórios, grave o registro final numa fila ou arquivo local para reenviar depois.
 
 O marcador e o registro final são **dois registros imutáveis, append-only**, ligados pelo `call_id`. Nenhum documento é atualizado. O registro final tem o mesmo formato de sempre, então relatórios e consultas existentes só precisam ignorar `status = 'pending'`.
 
@@ -53,10 +53,10 @@ O marcador custa uma escrita no caminho crítico. Na política *best-effort* (pe
 | Escritas por chamada | 1, depois | 2, antes e depois |
 | Se a escrita de antes falha | Não se aplica | O gateway **não é chamado** |
 | Se a escrita de depois falha | Aviso no log | Aviso no log |
-| Chamada interrompida no meio | Não deixa rastro | Deixa um marcador órfão |
+| Processo morto no meio | Não deixa rastro | Deixa um marcador órfão |
 | Latência extra antes da chamada | Nenhuma | Um insert |
 
-O marcador órfão (`pending` sem registro final) é a evidência de uma chamada interrompida. Uma consulta de alerta basta para encontrá-los:
+O marcador órfão (`pending` sem registro final) é uma chamada **sem desfecho conhecido**. Ele não diz se o provider chegou a ser chamado: o processo pode ter morrido antes, durante ou depois, ou só a gravação final falhou. Trate cada um como um caso a conferir com o provider, não como prova de falha. Uma consulta de alerta basta para encontrá-los:
 
 ```sql
 SELECT p.call_id, p.gateway, p.recorded_at

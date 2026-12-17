@@ -28,7 +28,7 @@ docs/
 ├── modelagem-de-dominio/       # DDD tático: code smells
 │   └── code-smells/
 ├── ddd-estrategico/            # subdomínios, bounded contexts, context map
-├── arquitetura-de-fronteiras/  # ACL, read ports, eventos entre contextos
+├── arquitetura-de-fronteiras/  # ACL, read ports, eventos, orçamento de tempo, auditoria
 ├── acoplamento/                # modelo de Khononov: strength, distance, volatility
 └── estudos-de-caso/
     └── homeflix/               # mapa de contextos, auditoria, decisões

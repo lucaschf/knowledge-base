@@ -51,17 +51,19 @@ def __exit__(self, exc_type, exc, tb) -> Literal[False]:
     try:
         self._trail.add(self._closing_entry(exc))
     except Exception as failure:
-        self._report(failure)  # never raise from __exit__
+        self._report(failure)  # must not raise either
     return False  # Python re-raises the original exception, if any
 ```
 
 1. **Sempre devolver `False`.** Quem relança o erro do gateway é o interpretador, não o seu código. A anotação `Literal[False]` (em vez de `bool`) diz ao mypy e ao pyright que o context manager nunca suprime exceções, e isso melhora a análise de alcançabilidade depois do `with`.
-2. **Nunca deixar escapar a falha de gravação.** Pela terceira linha da tabela, um erro do banco de auditoria levantado dentro do `__exit__` tomaria o lugar do erro do gateway. Quem chamou receberia "banco fora do ar" em vez de "timeout na transportadora".
+2. **Nunca deixar escapar a falha de gravação**, nem a do próprio `_report`. Pela terceira linha da tabela, um erro do banco de auditoria levantado dentro do `__exit__` tomaria o lugar do erro do gateway. Quem chamou receberia "banco fora do ar" em vez de "timeout na transportadora".
+
+A mesma regra vale para o `record_response`, que roda **dentro** do bloco. Se ele levantar ao copiar ou serializar a resposta, uma chamada que deu certo vira erro, e quem chamou pode repetir o efeito. Ele guarda a falha para o aviso e segue.
 
 !!! warning "O bug clássico é um `raise` dentro do `finally`"
     A versão ingênua grava o registro num `finally` e relança a falha de gravação ali. É exatamente a terceira linha da tabela: o erro do gateway some.
 
-O `__exit__` recebe qualquer `BaseException`, incluindo `SystemExit` e `KeyboardInterrupt`. Isso é uma vantagem sobre o `try/except Exception`: uma chamada abortada no meio (worker morto por timeout, por exemplo) também vira registro de falha, em vez de passar sem rastro ou, pior, ser gravada como sucesso.
+O `__exit__` recebe qualquer `BaseException`, incluindo `SystemExit` e `KeyboardInterrupt`. Isso é uma vantagem sobre o `try/except Exception`: uma chamada abortada por uma dessas exceções também vira registro de falha, em vez de passar sem rastro ou, pior, ser gravada como sucesso. O limite é o processo morto à força (`SIGKILL`, falta de memória): o Python não desenrola o `with`, e nada é gravado.
 
 ## Classifique pela cadeia, não pela exceção de cima
 
@@ -81,7 +83,7 @@ def causes(error: BaseException | None) -> Iterator[BaseException]:
         )
 ```
 
-A classificação percorre essa cadeia e para no primeiro elo que reconhece: autenticação, resposta ilegível, timeout. O resto é erro do provider. Os erros de autenticação específicos de cada módulo entram pelo perfil, para que a classificação não precise conhecer os módulos.
+A classificação percorre essa cadeia e para no primeiro elo que reconhece: autenticação, resposta ilegível, timeout. O resto é erro do provider, com uma exceção: se a resposta já foi registrada, a chamada terminou, e uma falha não reconhecida depois disso é do seu mapeamento. Sem essa distinção, um bug local aparece no relatório como instabilidade do provider. Os erros de autenticação específicos de cada módulo entram pelo perfil, para que a classificação não precise conhecer os módulos.
 
 ## Capture a resposta antes de mapear
 
@@ -110,7 +112,8 @@ Uma API com várias funções (`run(fetch=..., response_of=..., translate=...)`)
 
 - **Lambda capturando a variável do `except`.** `except Exception as e: log(lambda: str(e))` só funciona se o lambda rodar dentro do bloco, porque o Python apaga `e` ao sair dele. Linters como o ruff acusam (F821). Passe o erro para um método.
 - **Referência, não cópia.** Se o span guarda o dict passado a `record_response` e só o serializa no fim, um mapeamento que altere esse dict altera o registro. Se o mapeamento muda a entrada, passe uma cópia.
-- **Segredos no registro.** A requisição auditada leva o que identifica a chamada, nunca chave de API, token ou header de autenticação.
+- **Dado demais no registro.** A requisição auditada leva o que identifica a chamada, nunca chave de API, token ou header de autenticação. A resposta merece o mesmo cuidado: registre uma lista de campos permitidos ou mascare os sensíveis, e defina por quanto tempo o registro fica guardado. Os exemplos acima passam a resposta inteira para não esconder o fluxo.
+- **Retries invisíveis.** Um span em volta do gateway registra a operação, não cada tentativa. Se você precisa saber quantas vezes o provider foi chamado, o span tem que ficar dentro do retry, um por tentativa.
 - **Fallback silencioso.** Se a resposta não serializa e o registro sai só com metadados, logue um aviso (sem o payload, que pode ter dado pessoal). Senão você perde auditoria sem perceber.
 
 ## Relacionados

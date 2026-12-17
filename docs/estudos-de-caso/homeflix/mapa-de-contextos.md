@@ -2,7 +2,7 @@
 
 ## Os onze contextos
 
-A volatilidade abaixo é **medida**: commits por módulo nos seis meses até dezembro de 2026, contando só commits que não são merge. A classificação de Streaming e Metadata vem do [ADR-032](https://github.com/lucaschf/homeflix/blob/develop/docs/adr/ADR-032-decompose-media-into-subdomains.md); as demais são minhas, aplicando a [árvore de decisão](../../ddd-estrategico/subdominios.md).
+A volatilidade abaixo é **medida**: commits por módulo nos seis meses até 1º de dezembro de 2026, contando só commits que não são merge. A classificação de Streaming e Metadata vem do [ADR-032](https://github.com/lucaschf/homeflix/blob/develop/docs/adr/ADR-032-decompose-media-into-subdomains.md); as demais são minhas, aplicando a [árvore de decisão](../../ddd-estrategico/subdominios.md).
 
 | Contexto | Responsabilidade | Subdomínio | Commits (6 meses) |
 |---|---|---|---|
@@ -47,15 +47,16 @@ flowchart LR
     media --> settings
 ```
 
-Fora do diagrama: todos os contextos autenticam pelo contrato publicado de Identity ([ADR-024](https://github.com/lucaschf/homeflix/blob/develop/docs/adr/ADR-024-published-presentation-contracts-cross-bc.md)), e o catálogo também lê de Streaming, Library, Watch progress e Catalog requests para montar suas telas.
+Fora do diagrama: todos os contextos autenticam pelo contrato publicado de Identity ([ADR-024](https://github.com/lucaschf/homeflix/blob/develop/docs/adr/ADR-024-published-presentation-contracts-cross-bc.md)), e o catálogo também lê de Streaming e Watch progress para montar suas telas, e implementa uma porta de Catalog requests que resolve títulos localizados. Media, Collections e Watch progress ainda consultam em Identity, por read port, o que o perfil pode ver ([ADR-035](https://github.com/lucaschf/homeflix/blob/develop/docs/adr/ADR-035-per-profile-maturity-gate.md)). E a Library pergunta ao catálogo quantos títulos cada fonte tem.
 
 Reações entre contextos vão por eventos em processo:
 
 | Evento | Publicado por | Tratado por |
 |---|---|---|
-| `MediaEnriched` | Media catalog | Catalog requests (fecha o pedido e notifica quem segue) |
+| `MediaEnriched` | Media catalog | Catalog requests (fecha o pedido e notifica quem segue); o próprio catálogo (detecta duplicados) |
 | `MovieMerged` | Media catalog | Watch progress, Collections |
 | `MoviePromotedToSeries` | Media catalog | Watch progress, Collections |
+| `MovieCompleted` | Watch progress | Collections (tira o filme da watchlist do perfil) |
 | `UserDeleted` | Identity | Watch progress, Collections |
 
 ## Os pares que mudam juntos
