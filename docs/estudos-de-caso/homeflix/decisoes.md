@@ -1,6 +1,6 @@
 # Decisões que valem a leitura
 
-O HomeFlix tem 37 ADRs. Estes seis são os que mais ensinam — não porque acertaram tudo, mas porque mostram o raciocínio, incluindo o que foi recusado e o que ficou para depois.
+O HomeFlix tem 38 ADRs. Estes sete são os que mais ensinam — não porque acertaram tudo, mas porque mostram o raciocínio, incluindo o que foi recusado e o que ficou para depois.
 
 ## ADR-007 — Entidades imutáveis com `with_*`
 
@@ -61,6 +61,16 @@ O HomeFlix tem 37 ADRs. Estes seis são os que mais ensinam — não porque acer
 **Por que vale ler:** pela ordem e pela cautela. O ADR descarta explicitamente a alternativa de fatiar por camada técnica, e lista como risco "módulos que acabam anêmicos, só transporte" — com a mitigação de só extrair o que tem volatilidade e linguagem próprias. O estado atual dessa migração aparece na [auditoria de acoplamento](auditoria-de-acoplamento.md).
 
 [Ler o ADR-032](https://github.com/lucaschf/homeflix/blob/develop/docs/adr/ADR-032-decompose-media-into-subdomains.md)
+
+## ADR-038 — Orçamento de tempo nas chamadas ao TMDB
+
+**O problema:** o enriquecimento em massa tratava o `429` do TMDB como erro de um item e seguia para o próximo, que recebia outro `429`. O lote queimava a biblioteca inteira em segundos e terminava como sucesso.
+
+**A decisão:** separar quem conhece o protocolo do provider de quem decide quanto esperar. O chamador declara um orçamento, e a ACL só espera ou tenta de novo se couber nele. Sem orçamento, falha rápido.
+
+**Por que vale ler:** pela alternativa descartada depois de implementada. A primeira versão cancelava o item quando o tempo acabava, e a revisão mostrou que o cancelamento podia cair entre o commit e a publicação do evento. O padrão está em [Orçamento de tempo em chamadas externas](../../arquitetura-de-fronteiras/orcamento-de-tempo.md).
+
+[Ler o ADR-038](https://github.com/lucaschf/homeflix/blob/develop/docs/adr/ADR-038-provider-call-budget-and-rate-limit.md)
 
 ## Relacionados
 

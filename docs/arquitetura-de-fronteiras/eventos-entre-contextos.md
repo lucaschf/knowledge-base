@@ -62,6 +62,20 @@ Vale separar os dois:
 
 Promover um evento de domínio diretamente para integração acopla os consumidores ao modelo interno do publicador. É o mesmo erro de devolver a entidade num read port, só que em outra forma.
 
+O HomeFlix mostra os dois lado a lado. Quando um perfil termina um título, o agregado de *Watch progress* registra `WatchCompletedEvent`, que vale para filmes e episódios. Depois do commit, o use case traduz só o que interessa lá fora:
+
+```python
+def _completed_movies(events: Sequence[DomainEvent]) -> list[MovieCompletedEvent]:
+    """Translate finished movies into the published contract; episodes stay internal."""
+    return [
+        MovieCompletedEvent(profile_id=event.profile_id, movie_id=MovieId(event.media_id.value))
+        for event in events
+        if isinstance(event, WatchCompletedEvent) and event.media_id.is_movie
+    ]
+```
+
+*Collections* reage tirando o filme da watchlist daquele perfil. Episódios não saem do contexto, porque nenhum consumidor precisa deles, e publicar "por garantia" criaria um contrato para manter sem ninguém do outro lado. Código: [`save_progress.py`](https://github.com/lucaschf/homeflix/blob/develop/src/modules/watch_progress/application/use_cases/save_progress.py).
+
 ## Relacionados
 
 - [Read ports entre contextos](read-ports.md)
